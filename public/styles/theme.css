@@ -1,0 +1,130 @@
+body {
+  background-color: #3d3d3d;
+  /*background-image: url('../images/marbles.jpg');
+  background-repeat: no-repeat;
+  background-size: cover;*/
+  color: white;
+  font-family: "Lucida Console", Monaco, monospace;
+}
+
+.game_title_box {
+  text-align: center;
+  padding: 10px;
+}
+
+.game_title {
+  font-size: 3em;
+  color: #3d3d3d;
+  background-color: dodgerblue;
+  display: inline-block;
+  border: 2px solid lightblue;
+  border-radius: 10px;
+  padding: 10px;
+}
+
+.deck {
+  width: 50%;
+  margin: 20px auto;
+  background: dodgerblue;
+  border: solid 10px black;
+  padding: 10px;
+  border-radius: 10px;
+  text-align: center;
+  color: white;
+  display: none;
+}
+
+.card {
+  width: 5%;
+  height: 50px;
+  padding: 10px;
+  border: solid 1px #808080;
+  background-color: white;
+  display: inline-block;
+  font-size: 14pt;
+  text-align: center;
+  color: black;
+  margin: 3px;
+  float: left;
+}
+
+.btn {
+  border: 2px solid black;
+  background: white;
+  padding: 10px 20px;
+  border-radius: 30px;
+  margin: 10px;
+  display: inline-block;
+}
+
+.controls {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+}
+
+button {
+  background-color: dodgerblue;
+  border: 2px solid lightblue;
+  border-radius: 10px;
+  color: white;
+  padding: 10px;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  width: 70px;
+}
+
+#colorSelect {
+  margin: 10px;
+  margin: 10px;
+  border: 2px solid lightblue;
+  display: inline-block;
+  padding: 10px;
+  border-radius: 10px;
+  background-color:dodgerblue;
+  }
+
+#colorSelect button {
+  margin: 10px 0px;
+  margin: 10px auto;
+  background-color:#3d3d3d;
+  display: block;
+}
+
+.gameboard {
+  background-image: url(../images/hexagon.png);
+  background-repeat: no-repeat;
+  background-size: contain;
+  width: 600px;
+  height: 600px;
+  margin: 0 auto;
+}
+
+.dot {
+  height: 25px;
+  width: 25px;
+  background-color: brown;
+  border-radius: 50%;
+  display: inline-block;
+}
+.section1 {
+  position: relative;
+  display: inline-block;
+  top: 14%;
+  left: 39%;
+}
+.section2 {
+  position: relative;
+  display: inline-block;
+  top: 14%;
+  left: 42%;
+  transform: rotate(45deg);
+  display: none;
+}
+
+.play{
+  position: absolute;
+  top: 90%;
+  left: 47%;
+}
