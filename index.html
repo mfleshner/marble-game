@@ -1,0 +1,560 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Our family's Marble Game, playable together from anywhere.">
+<meta name="robots" content="noindex">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Marble Game">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%236b4223'/%3E%3Ccircle cx='16' cy='16' r='9' fill='%23dd3b3b'/%3E%3Ccircle cx='13' cy='12.5' r='2.6' fill='%23fff' opacity='.8'/%3E%3C/svg%3E">
+<title>The Marble Game</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap">
+<style>
+:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{margin:0}[hidden]{display:none!important}
+/* Layout: one narrow column — status, wooden board, your hand, then table details. The board is a physical object on a quiet page. */
+:root{
+  --bg:#e8ecf0; --surface:#ffffff; --fg:#1b2230; --muted:#5a6373; --line:#d2d8e0;
+  --accent:#a3601a; --accent-ink:#ffffff; --accent-soft:#f3e3cf;
+  --wood1:#a06b3b; --wood2:#6b4223; --hole:#3a2414; --rim:#c99662; --board-ink:#fbe9d2;
+  --card:#fffdf8; --card-ink:#1c1c22; --card-red:#c3282b; --card-line:#d9d2c6;
+  --ok:#2b8a4e; --warn:#b4452c;
+  --f-display:"Bricolage Grotesque","Trebuchet MS",system-ui,sans-serif;
+  --f-body:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#10141a; --surface:#19202a; --fg:#e7ebf1; --muted:#99a3b3; --line:#2a3240;
+  --accent:#e2a047; --accent-ink:#1d1305; --accent-soft:#3a2b18;
+  --card:#f6f2ea; --card-line:#bdb5a7; --ok:#4cc27a; --warn:#ee7a5c; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#10141a; --surface:#19202a; --fg:#e7ebf1; --muted:#99a3b3; --line:#2a3240;
+  --accent:#e2a047; --accent-ink:#1d1305; --accent-soft:#3a2b18;
+  --card:#f6f2ea; --card-line:#bdb5a7; --ok:#4cc27a; --warn:#ee7a5c; color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:16px/1.45 var(--f-body)}
+.wrap{max-width:560px;margin:0 auto;padding-block:12px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:14px}
+header{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+h1{font:800 1.6rem/1.1 var(--f-display);margin:0;letter-spacing:-.01em}
+h2{font:700 .78rem/1 var(--f-body);text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0 0 8px}
+.conn{font-size:.8rem;color:var(--muted)}
+.status{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:46px}
+.status.mine{border-color:var(--accent);background:var(--accent-soft)}
+.status b{font-weight:700}
+.status .sub{margin-left:auto;font-size:.82rem;color:var(--muted);text-align:right}
+.dot{width:14px;height:14px;border-radius:50%;flex:none;box-shadow:inset -2px -3px 4px rgba(0,0,0,.35),inset 2px 2px 3px rgba(255,255,255,.45)}
+.boardbox{position:relative}
+#board{width:100%;height:auto;display:block;touch-action:manipulation}
+#board .hit{cursor:pointer}
+.tag{position:absolute;top:8px;left:8px;background:var(--accent);color:var(--accent-ink);font:700 .72rem/1 var(--f-body);letter-spacing:.06em;text-transform:uppercase;padding:5px 8px;border-radius:6px}
+.action{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.action p{margin:0}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{font:700 .95rem/1 var(--f-body);border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:10px;padding:11px 14px;cursor:pointer;min-height:44px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.step{min-width:44px;padding:11px 0;font-family:var(--f-display);font-size:1.1rem}
+.btn:disabled{opacity:.4;cursor:default}
+.btn:focus-visible,.card:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.hand{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.card{position:relative;aspect-ratio:5/7;max-width:100%;background:var(--card);color:var(--card-ink);border:1px solid var(--card-line);border-radius:10px;box-shadow:0 2px 0 rgba(0,0,0,.08),0 6px 14px rgba(0,0,0,.1);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;transition:transform .15s ease;font-family:var(--f-display);padding:0}
+.card.red{color:var(--card-red)}
+.card .r{font-size:1.9rem;font-weight:800;line-height:1}
+.card .su{font-size:1.3rem;line-height:1}
+.card .corner{position:absolute;top:5px;left:7px;font-size:.8rem;font-weight:800;line-height:1}
+.card .hint{position:absolute;bottom:6px;left:0;right:0;font:700 .62rem/1 var(--f-body);letter-spacing:.04em;text-transform:uppercase;color:#6a6458}
+.card.sel{transform:translateY(-8px);box-shadow:0 0 0 3px var(--accent),0 10px 18px rgba(0,0,0,.18)}
+.card.dim{opacity:.55}
+.card.empty{background:transparent;border:1.5px dashed var(--line);box-shadow:none;cursor:default}
+section.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px}
+.players{display:flex;flex-direction:column;gap:8px}
+.pl{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:8px}
+.pl.turn{background:var(--accent-soft)}
+.pl .nm{font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl .meta{margin-left:auto;font-size:.8rem;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.log{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:.9rem}
+.log li{display:flex;gap:8px;align-items:flex-start}
+.log .dot{width:10px;height:10px;margin-top:5px}
+.log .cd{font-family:var(--f-display);font-weight:800;margin-right:4px}
+.seats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seat{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:48px;background:transparent;color:var(--fg);font:inherit;text-align:left;cursor:pointer;min-width:0}
+.seat .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.seat.taken{cursor:default}
+.seat.me{border-color:var(--accent);background:var(--accent-soft)}
+.seat .open{color:var(--muted)}
+.field{display:flex;flex-direction:column;gap:6px}
+label{font-size:.85rem;color:var(--muted)}
+input[type=text]{font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--fg);min-height:44px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{font:700 .9rem/1 var(--f-body);background:transparent;color:var(--fg);border:0;padding:10px 16px;cursor:pointer;min-height:42px}
+.seg button.on{background:var(--accent);color:var(--accent-ink)}
+.lobby{display:flex;flex-direction:column;gap:14px}
+.note{font-size:.85rem;color:var(--muted);margin:0}
+.rules summary{cursor:pointer;font-weight:700}
+.rules ul{margin:8px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:4px;font-size:.92rem}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:10px 14px;border-radius:10px;font-size:.92rem;max-width:calc(100% - 32px);z-index:20;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+@keyframes pulse{0%,100%{stroke-opacity:1}50%{stroke-opacity:.25}}
+.pulse{animation:pulse 1.1s ease-in-out infinite}
+@media (prefers-reduced-motion: reduce){.pulse{animation:none}.card{transition:none}}
+.btn .dot{display:inline-block;vertical-align:-2px;margin-right:4px}
+footer{font-size:.8rem;color:var(--muted)}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header><h1>The Marble Game</h1><span id="conn" class="conn"></span></header>
+  <div id="status" class="status">Setting up the table…</div>
+  <div class="boardbox"><svg id="board" viewBox="0 0 400 400" role="img" aria-label="Game board"></svg><span id="ptag" class="tag" hidden>Preview</span></div>
+  <div id="action" class="action" hidden></div>
+  <div id="hand" class="hand" hidden></div>
+  <section id="lobby" class="panel lobby" hidden><div id="lobname" class="lobby"></div><div id="lobrest" class="lobby"></div></section>
+  <section id="players" class="panel" hidden></section>
+  <section id="logbox" class="panel" hidden><h2>What happened</h2><ul id="log" class="log"></ul></section>
+  <details class="rules panel">
+    <summary>House rules</summary>
+    <ul>
+      <li>Everyone starts with 4 marbles at home. Each round, everyone gets 4 cards and plays one per turn.</li>
+      <li>Ace or King brings a marble out onto your start space. They can also move 1 or 13.</li>
+      <li>Number cards move that many spaces. Queen moves 12.</li>
+      <li>Jack moves 11, or swaps one of your marbles on the track with anyone else's marble on the track.</li>
+      <li>7 moves one marble 7, or splits between two of your marbles that are out (like 2 + 5 or 4 + 3). Every marble a 7 jumps over goes home, yours included.</li>
+      <li>Landing on someone's marble sends it home. You can't land on your own marble.</li>
+      <li>Go once around the board, then into your 4 final spots. You need the exact count to get in, and you can't jump your own marbles there.</li>
+      <li>If none of your cards can move, discard one. First to get all 4 marbles into their final spots wins.</li>
+    </ul>
+  </details>
+  <footer id="build"></footer>
+</div>
+<div id="toast" class="toast" hidden></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+const BUILD="Build 1 · Dec 30";
+// Same Firebase project as Brambleroot. A web apiKey is public by design; firestore.rules is what protects the data.
+const CLOUD={apiKey:"AIzaSyCZmCr2tRRfi2lRDo2Qz3nE-r5mhjnaETs",projectId:"brambleroot-80f9e"}, TABLE="marblegame/family-table";
+const SEG=14, MAX=6;
+const COLORS=[
+  {n:"Red",c:"#dd3b3b",d:"#7d1414"},{n:"Blue",c:"#3277e0",d:"#12336f"},
+  {n:"Green",c:"#2fa55c",d:"#0f4d27"},{n:"Yellow",c:"#f0c22a",d:"#8a6400"},
+  {n:"Purple",c:"#9157db",d:"#3e1a70"},{n:"Orange",c:"#f2822a",d:"#8a3a05"}];
+const VAL={A:1,"2":2,"3":3,"4":4,"5":5,"6":6,"7":7,"8":8,"9":9,"10":10,J:11,Q:12,K:13};
+const RANKS=["A","2","3","4","5","6","7","8","9","10","J","Q","K"], SUITS=["♠","♥","♦","♣"];
+const HINT={A:"out · 1",K:"out · 13",J:"11 · swap","7":"7 · split",Q:"12"};
+const rnd=n=>Array.from(crypto.getRandomValues(new Uint32Array(n)),x=>x.toString(36)).join("");
+
+let db=null,ref=null,myId=null,S=null,loaded=false,slow=false,dead=false,noDb=false;
+let sel=null,busy=false,endArm=false,nick="";
+try{nick=localStorage.getItem("mg-nick")||""}catch(e){}
+
+const $=id=>document.getElementById(id);
+const clone=o=>JSON.parse(JSON.stringify(o));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const freshLobby=()=>({v:0,status:"lobby",size:4,seats:Array(MAX).fill(null),log:[]});
+
+/* ---------- rules engine ---------- */
+const Lt=st=>st.size*SEG;
+const startIdx=s=>s*SEG+8;
+const entryIdx=s=>s*SEG+7;
+function active(st){const a=[];for(let s=0;s<st.size;s++)if(st.seats[s])a.push(s);return a}
+function prog(st,s,mb){const L=Lt(st);return mb.z==="t"?((mb.p-startIdx(s))%L+L)%L:mb.z==="f"?L+mb.p:-1}
+function occ(st,idx){for(const s of active(st)){const ms=st.m[s];for(let i=0;i<4;i++)if(ms[i].z==="t"&&ms[i].p===idx)return{s,i}}return null}
+function walk(st,s,i,n,seven){
+  const L=Lt(st),mb=st.m[s][i];
+  if(mb.z==="h")return null;
+  const p=prog(st,s,mb),q=p+n;
+  if(q>L+3)return null;
+  const bumps=[];
+  for(let k=p+1;k<=q;k++){
+    const last=k===q;
+    if(k<L){
+      const o=occ(st,(startIdx(s)+k)%L);
+      if(o){
+        if(last){if(o.s===s)return null;bumps.push(o)}
+        else if(seven)bumps.push(o);
+      }
+    }else{
+      const f=k-L;
+      if(st.m[s].some((x,j)=>j!==i&&x.z==="f"&&x.p===f))return null;
+    }
+  }
+  return{dest:q<L?{z:"t",p:(startIdx(s)+q)%L}:{z:"f",p:q-L},bumps};
+}
+function applyWalk(st,s,i,w){for(const b of w.bumps)st.m[b.s][b.i]={z:"h",p:0};st.m[s][i]=w.dest;return st}
+function legal(st,s,card){
+  const r=card.r,ms=st.m[s],out=[];
+  const inPlay=[0,1,2,3].filter(i=>ms[i].z!=="h");
+  if(r==="A"||r==="K"){
+    const o=occ(st,startIdx(s));
+    if(!o||o.s!==s)ms.forEach((x,i)=>{if(x.z==="h")out.push({k:"out",i})});
+  }
+  if(r==="7"){
+    for(const a of inPlay)for(let x=1;x<=7;x++){
+      const w=walk(st,s,a,x,true);if(!w)continue;
+      if(x===7){out.push({k:"seven",parts:[[a,7]]});continue}
+      const st2=applyWalk(clone(st),s,a,w);
+      st2.m[s].forEach((y,b)=>{if(b!==a&&y.z!=="h"&&walk(st2,s,b,7-x,true))out.push({k:"seven",parts:[[a,x],[b,7-x]]})});
+    }
+    return out;
+  }
+  const n=VAL[r];
+  for(const i of inPlay)if(walk(st,s,i,n,false))out.push({k:"step",i,n});
+  if(r==="J"){
+    ms.forEach((x,i)=>{if(x.z!=="t")return;
+      for(const os of active(st)){if(os===s)continue;
+        st.m[os].forEach((y,j)=>{if(y.z==="t")out.push({k:"swap",i,ts:os,tj:j})})}});
+  }
+  return out;
+}
+function applyMove(st,s,mv){
+  if(mv.k==="out"){const o=occ(st,startIdx(s));if(o)st.m[o.s][o.i]={z:"h",p:0};st.m[s][mv.i]={z:"t",p:startIdx(s)}}
+  else if(mv.k==="step")applyWalk(st,s,mv.i,walk(st,s,mv.i,mv.n,false));
+  else if(mv.k==="swap"){const a=st.m[s][mv.i],b=st.m[mv.ts][mv.tj],t=a.p;a.p=b.p;b.p=t}
+  else if(mv.k==="seven")for(const[i,n]of mv.parts)applyWalk(st,s,i,walk(st,s,i,n,true));
+  return st;
+}
+const nm=(st,s)=>(st.seats[s]&&st.seats[s].name)||COLORS[s].n;
+function describe(before,after,s,mv){
+  let t=mv.k==="out"?"brought a marble out":mv.k==="step"?`moved ${mv.n}`:mv.k==="swap"?`swapped places with ${nm(after,mv.ts)}`:
+    mv.parts.length>1?`split the 7 (${mv.parts[0][1]} + ${mv.parts[1][1]})`:"moved 7";
+  const sent=[];
+  for(const s2 of active(after)){let c=0;for(let i=0;i<4;i++)if(before.m[s2][i].z!=="h"&&after.m[s2][i].z==="h")c++;
+    if(c){const who=s2===s?"their own":nm(after,s2)+"'s";sent.push(c>1?`${c} of ${who} marbles`:`${who} marble`)}}
+  if(sent.length)t+=` and sent ${sent.join(" and ")} home`;
+  return t;
+}
+function newDeck(){const d=[];for(const r of RANKS)for(const su of SUITS)d.push({r,su,id:r+su});return d}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function deal(st){const act=active(st);if(st.deck.length<4*act.length)st.deck=shuffle(newDeck());for(let r=0;r<4;r++)for(const s of act)st.hands[s].push(st.deck.pop())}
+function advance(st){
+  const act=active(st);
+  if(act.every(s=>st.hands[s].length===0)){
+    st.round++;deal(st);st.turn=act[(st.round+st.off)%act.length];
+    st.log.unshift({text:`Round ${st.round+1}: everyone gets 4 new cards.`});return;
+  }
+  const k=act.indexOf(st.turn);
+  for(let t=1;t<=act.length;t++){const s=act[(k+t)%act.length];if(st.hands[s].length){st.turn=s;return}}
+}
+
+/* ---------- shared table ---------- */
+const mySeat=()=>S&&myId?S.seats.findIndex(x=>x&&x.uid===myId):-1;
+function toast(msg){const t=$("toast");t.textContent=msg;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,3200)}
+async function commit(fn){
+  if(!db||busy)return false;
+  busy=true;render();
+  let err=null,ok=false;
+  try{
+    // A transaction re-reads the table and retries if someone else saved first, so no move is lost.
+    await db.runTransaction(async tx=>{
+      err=null;ok=false;
+      const cur=parse(await tx.get(ref)),next=fn(cur);
+      if(!next||next.err){err=next&&next.err;return}
+      next.v=(cur.v||0)+1;
+      tx.set(ref,{data:JSON.stringify(next),v:next.v,updated:firebase.firestore.FieldValue.serverTimestamp()});
+      ok=true;
+    });
+    if(err)toast(err);
+    return ok;
+  }catch(e){
+    toast(e&&e.code==="permission-denied"?"The game's storage refused that save. The Firebase rule for this game may be missing.":"Couldn't save that. Check your connection and try again.");
+    return false;
+  }finally{busy=false;render()}
+}
+const parse=snap=>snap.exists?JSON.parse(snap.data().data):freshLobby();
+function takeSeat(s){commit(cur=>{
+  if(cur.status==="lobby"||!cur.seats[s])return{err:"That seat isn't in this game."};
+  if(cur.seats.some(x=>x&&x.uid===myId))return{err:"You already have a seat."};
+  cur.seats[s].uid=myId;return cur;
+})}
+
+function joinSeat(s){
+  const name=($("nick")?.value||nick).trim().slice(0,16);
+  if(!name){toast("Type your name first.");$("nick")?.focus();return}
+  nick=name;try{localStorage.setItem("mg-nick",nick)}catch(e){}
+  commit(cur=>{
+    if(cur.status!=="lobby")return{err:"The game already started."};
+    if(s>=cur.size)return{err:"That seat isn't on this board."};
+    if(cur.seats[s]&&cur.seats[s].uid!==myId)return{err:"Someone just took that seat."};
+    cur.seats=cur.seats.map(x=>x&&x.uid===myId?null:x);
+    cur.seats[s]={uid:myId,name};return cur;
+  });
+}
+function leaveSeat(){commit(cur=>{if(cur.status!=="lobby")return{err:"The game already started."};cur.seats=cur.seats.map(x=>x&&x.uid===myId?null:x);return cur})}
+function emptySeats(){commit(cur=>{if(cur.status!=="lobby")return null;cur.seats=Array(MAX).fill(null);return cur})}
+function setSize(n){commit(cur=>{if(cur.status!=="lobby")return null;
+  if(cur.seats.some((x,i)=>x&&i>=n))return{err:"Seats 5 and 6 need to be empty before switching to 4 players."};cur.size=n;return cur})}
+function startGame(){commit(cur=>{
+  if(cur.status!=="lobby")return null;
+  const act=active(cur);if(act.length<2)return{err:"You need at least 2 players."};
+  cur.status="playing";cur.m={};cur.hands={};
+  for(const s of act){cur.m[s]=[0,1,2,3].map(()=>({z:"h",p:0}));cur.hands[s]=[]}
+  cur.deck=shuffle(newDeck());cur.round=0;cur.off=Math.floor(Math.random()*act.length);
+  deal(cur);cur.turn=act[cur.off];cur.winner=null;cur.last=null;
+  cur.log=[{text:"New game. Everyone has 4 cards."}];return cur;
+})}
+function resetGame(){endArm=false;const was=S&&S.status;commit(cur=>{if(cur.status!==was)return null;const f=freshLobby();f.size=cur.size;f.seats=cur.seats;f.v=cur.v;return f})}
+function doPlay(){
+  if(!sel||!sel.pending)return;
+  const card=sel.card,pending=sel.pending,me=mySeat();
+  commit(cur=>{
+    if(cur.status!=="playing"||cur.turn!==me)return{err:"It isn't your turn anymore."};
+    const hand=cur.hands[me],ci=hand.findIndex(c=>c.id===card);
+    if(ci<0)return{err:"That card isn't in your hand anymore."};
+    const c=hand[ci],before=clone(cur);let text;
+    if(pending.k==="discard"){
+      if(hand.some(h=>legal(cur,me,h).length))return{err:"One of your cards can move, so you can't discard."};
+      text="couldn't move and discarded";
+    }else{
+      const key=JSON.stringify(pending);
+      if(!legal(cur,me,c).some(m=>JSON.stringify(m)===key))return{err:"The board changed. Pick your move again."};
+      applyMove(cur,me,pending);text=describe(before,cur,me,pending);
+    }
+    hand.splice(ci,1);cur.last={id:c.id,s:me};
+    cur.log=[{s:me,c:c.id,text},...cur.log].slice(0,40);
+    if(cur.m[me].every(x=>x.z==="f")){cur.status="over";cur.winner=me;cur.log.unshift({s:me,text:"got all four marbles home and won!"})}
+    else advance(cur);
+    return cur;
+  }).then(ok=>{if(ok)sel=null;render()});
+}
+
+/* ---------- turn interaction ---------- */
+function myTurn(){return S&&S.status==="playing"&&S.turn===mySeat()&&mySeat()>=0}
+function handOf(s){return(S&&S.hands&&S.hands[s])||[]}
+function noMoves(){const me=mySeat();return handOf(me).every(c=>legal(S,me,c).length===0)}
+function cardById(id){return handOf(mySeat()).find(c=>c.id===id)}
+function onCard(id){
+  if(!myTurn()||busy)return;
+  if(sel&&sel.card===id){sel=null;render();return}
+  if(noMoves()){sel={card:id,moves:[],pending:{k:"discard"}};render();return}
+  sel={card:id,moves:legal(S,mySeat(),cardById(id)),i:null,x:null,pending:null};render();
+}
+function onMarble(s,i){
+  if(!sel||!sel.moves)return;
+  const me=mySeat(),r=cardById(sel.card).r,M=sel.moves;
+  if(r==="7"){
+    if(sel.i!=null&&sel.x!=null&&sel.x<7){
+      const mv=M.find(m=>m.parts.length===2&&m.parts[0][0]===sel.i&&m.parts[0][1]===sel.x&&m.parts[1][0]===i);
+      if(s===me&&mv){sel.pending=mv;render();return}
+    }
+    if(s===me&&M.some(m=>m.parts[0][0]===i)){sel.i=i;sel.x=null;sel.pending=null;render()}
+    return;
+  }
+  if(r==="J"){
+    if(s===me&&M.some(m=>m.i===i)){sel.i=i;sel.pending=null;render();return}
+    if(s!==me&&sel.i!=null){const mv=M.find(m=>m.k==="swap"&&m.i===sel.i&&m.ts===s&&m.tj===i);if(mv){sel.pending=mv;render()}}
+    return;
+  }
+  if(s!==me)return;
+  const mv=M.find(m=>m.i===i);if(mv){sel.i=i;sel.pending=mv;render()}
+}
+function onStep(x){
+  sel.x=x;sel.pending=null;
+  if(x===7)sel.pending=sel.moves.find(m=>m.parts.length===1&&m.parts[0][0]===sel.i);
+  render();
+}
+function onMove11(){sel.pending=sel.moves.find(m=>m.k==="step"&&m.i===sel.i);render()}
+function selectable(){
+  const me=mySeat(),out=new Set();
+  if(!sel||!sel.moves||sel.pending)return out;
+  const r=cardById(sel.card)?.r,M=sel.moves;
+  if(r==="7"){
+    if(sel.i!=null&&sel.x!=null&&sel.x<7){M.forEach(m=>{if(m.parts.length===2&&m.parts[0][0]===sel.i&&m.parts[0][1]===sel.x)out.add(me+":"+m.parts[1][0])})}
+    else M.forEach(m=>out.add(me+":"+m.parts[0][0]));
+  }else if(r==="J"&&sel.i!=null){
+    M.forEach(m=>{if(m.k==="swap"&&m.i===sel.i)out.add(m.ts+":"+m.tj);out.add(me+":"+m.i)});
+  }else M.forEach(m=>out.add(me+":"+m.i));
+  return out;
+}
+
+/* ---------- board drawing ---------- */
+function geom(n,rot){
+  const W=400,H=n===4?400:350,a=n===4?178:162,half=Math.PI/n;
+  const C={x:W/2,y:H/2},sp=2*a*Math.tan(half)/SEG,sides=[];
+  for(let s=0;s<n;s++){
+    const th=(90+(s-rot)*360/n)*Math.PI/180,cx=Math.cos(th),sy=Math.sin(th);
+    sides.push({M:{x:C.x+a*cx,y:C.y+a*sy},u:{x:-sy,y:cx},w:{x:-cx,y:-sy}});
+  }
+  const at=(s,uu,ww)=>{const d=sides[s];return{x:d.M.x+d.u.x*uu*sp+d.w.x*ww*sp,y:d.M.y+d.u.y*uu*sp+d.w.y*ww*sp}};
+  const track=k=>{const s=Math.floor(k/SEG),j=k%SEG;return at(s,((j+.5)-SEG/2)*.92,0)};
+  const lane=(s,f)=>at(s,((7.5)-SEG/2)*.92,1.05*(f+1));
+  const home=(s,i)=>at(s,2.75+(i%2)*1.2,1.75+Math.floor(i/2)*1.2);
+  const label=s=>at(s,-3.3,1.9);
+  const pad=sp*1.05,R=(a+pad)/Math.cos(half),poly=[];
+  for(let k=0;k<n;k++){const th=(90+(k-rot)*360/n)*Math.PI/180-half;poly.push(`${(C.x+R*Math.cos(th)).toFixed(1)},${(C.y+R*Math.sin(th)).toFixed(1)}`)}
+  return{W,H,sp,track,lane,home,label,poly:poly.join(" ")};
+}
+function posOf(G,s,mb,i){return mb.z==="h"?G.home(s,i):mb.z==="t"?G.track(mb.p):G.lane(s,mb.p)}
+function drawBoard(view,changed,sels,chosen){
+  const st=view,n=st.size,me=mySeat(),G=geom(n,me>=0?me:0),sp=G.sp,hr=sp*.26,mr=sp*(n===4?.4:.46);
+  const svg=$("board");svg.setAttribute("viewBox",`0 0 ${G.W} ${G.H}`);
+  let h=`<defs><linearGradient id="wood" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--wood1)"/><stop offset="1" stop-color="var(--wood2)"/></linearGradient>`;
+  COLORS.forEach((c,k)=>{h+=`<radialGradient id="g${k}" cx="36%" cy="30%" r="72%"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".28" stop-color="${c.c}"/><stop offset="1" stop-color="${c.d}"/></radialGradient>`});
+  h+=`</defs><polygon points="${G.poly}" fill="url(#wood)" stroke="var(--wood2)" stroke-width="${sp*.9}" stroke-linejoin="round"/>`;
+  h+=`<polygon points="${G.poly}" fill="none" stroke="var(--rim)" stroke-opacity=".45" stroke-width="1.5" stroke-linejoin="round"/>`;
+  const hole=(p,extra="")=>`<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${hr.toFixed(1)}" fill="var(--hole)" ${extra}/>`;
+  for(let k=0;k<n*SEG;k++)h+=hole(G.track(k));
+  for(let s=0;s<n;s++){
+    const c=COLORS[s].c,sp0=G.track(startIdx(s));
+    h+=`<circle cx="${sp0.x}" cy="${sp0.y}" r="${(hr+sp*.17).toFixed(1)}" fill="none" stroke="${c}" stroke-width="${(sp*.09).toFixed(1)}"/>`;
+    for(let f=0;f<4;f++){const p=G.lane(s,f);h+=`<circle cx="${p.x}" cy="${p.y}" r="${(hr+sp*.12).toFixed(1)}" fill="${c}" fill-opacity=".35"/>`+hole(p)}
+    for(let i=0;i<4;i++){const p=G.home(s,i);h+=`<circle cx="${p.x}" cy="${p.y}" r="${(hr+sp*.12).toFixed(1)}" fill="${c}" fill-opacity=".22"/>`+hole(p)}
+    if(st.seats[s]){const p=G.label(s);h+=`<text x="${p.x.toFixed(1)}" y="${p.y.toFixed(1)}" text-anchor="middle" dominant-baseline="middle" font-family="Atkinson Hyperlegible, system-ui, sans-serif" font-weight="700" font-size="${Math.max(9,sp*.52).toFixed(1)}" fill="var(--board-ink)" fill-opacity=".85">${esc(nm(st,s).slice(0,10))}</text>`}
+  }
+  if(st.m){
+    for(const s of active(st))st.m[s].forEach((mb,i)=>{
+      const p=posOf(G,s,mb,i),key=s+":"+i;
+      if(changed.has(key))h+=`<circle cx="${p.x}" cy="${p.y}" r="${mr+sp*.2}" fill="none" stroke="#fff" stroke-width="${sp*.1}"/>`;
+      h+=`<circle cx="${p.x}" cy="${p.y}" r="${mr}" fill="url(#g${s})" stroke="rgba(0,0,0,.35)" stroke-width=".8"/>`;
+      if(chosen===key)h+=`<circle cx="${p.x}" cy="${p.y}" r="${mr+sp*.2}" fill="none" stroke="#fff" stroke-width="${sp*.12}"/>`;
+      if(sels.has(key))h+=`<circle class="pulse" cx="${p.x}" cy="${p.y}" r="${mr+sp*.2}" fill="none" stroke="#fff" stroke-width="${sp*.11}" stroke-dasharray="${sp*.3} ${sp*.18}"/>`;
+    });
+    for(const s of active(st))st.m[s].forEach((mb,i)=>{const key=s+":"+i;if(!sels.has(key))return;const p=posOf(G,s,mb,i);
+      h+=`<circle class="hit" data-m="${key}" cx="${p.x}" cy="${p.y}" r="${(sp*.62).toFixed(1)}" fill="transparent"/>`});
+  }
+  svg.innerHTML=h;
+}
+
+/* ---------- render ---------- */
+function cardFace(c,cls){
+  const red=c.su==="♥"||c.su==="♦";
+  return `<button class="card ${red?"red":""} ${cls}" data-card="${esc(c.id)}" aria-label="${esc(c.r+" of "+c.su)}"><span class="corner">${esc(c.r)}${c.su}</span><span class="r">${esc(c.r)}</span><span class="su">${c.su}</span><span class="hint">${esc(HINT[c.r]||"move "+c.r)}</span></button>`;
+}
+const dotHTML=s=>`<span class="dot" style="background:${COLORS[s].c}"></span>`;
+function render(){
+  const conn=$("conn");
+  conn.textContent=noDb?"Offline":dead?"Disconnected":!loaded?(slow?"Still connecting…":"Connecting…"):slow?"May be out of date":busy?"Saving…":"Live";
+  const view=S||freshLobby(),me=mySeat();
+  // validate selection
+  if(sel&&(!myTurn()||!cardById(sel.card)))sel=null;
+  // status
+  const st=$("status");st.className="status";
+  if(noDb){st.innerHTML="Couldn't load the game's connection. Check your internet, then reload the page.";}
+  else if(dead){st.textContent="The table can't be opened right now. Reload the page to try again.";}
+  else if(!loaded){st.textContent=slow?"The table is taking a while to load. Check your connection.":"Setting up the table…";}
+  else if(view.status==="lobby"){st.innerHTML=`<span>Waiting for players to sit down</span><span class="sub">${active(view).length} of ${view.size} seats taken</span>`}
+  else if(view.status==="over"){st.innerHTML=`${dotHTML(view.winner)}<span><b>${esc(nm(view,view.winner))}</b> ${view.winner===me?"(you) ":""}won the game!</span>`}
+  else{
+    const t=view.turn,mine=t===me;if(mine)st.classList.add("mine");
+    const last=view.last?`Last: ${esc(nm(view,view.last.s))} played ${esc(view.last.id)}`:"";
+    st.innerHTML=`${dotHTML(t)}<span>${mine?"<b>Your turn</b>":`<b>${esc(nm(view,t))}</b>'s turn`}</span><span class="sub">Round ${view.round+1}${last?"<br>"+last:""}</span>`;
+  }
+  // board
+  let shown=view,changed=new Set(),sels=new Set(),chosen=null;
+  if(sel&&sel.pending&&sel.pending.k!=="discard"){
+    shown=applyMove(clone(view),me,sel.pending);
+    for(const s of active(view))for(let i=0;i<4;i++)if(JSON.stringify(view.m[s][i])!==JSON.stringify(shown.m[s][i]))changed.add(s+":"+i);
+  }else if(sel){sels=selectable();if(sel.i!=null)chosen=me+":"+sel.i}
+  $("ptag").hidden=!changed.size;
+  drawBoard(shown,changed,sels,chosen);
+  // action
+  const act=$("action"),playing=view.status==="playing";
+  act.hidden=!playing&&view.status!=="over";
+  if(view.status==="over"){
+    act.innerHTML=`<p>${esc(nm(view,view.winner))} got all four marbles home.</p><div class="row"><button class="btn primary" data-act="reset">Play again</button></div>`;
+  }else if(playing&&me>=0){
+    let body="";
+    if(!myTurn())body=`<p>Waiting for ${esc(nm(view,view.turn))} to play.</p>`;
+    else if(!sel)body=noMoves()?`<p><b>None of your cards can move.</b> Pick a card to discard.</p>`:`<p>Pick a card to play.</p>`;
+    else if(sel.pending){
+      const c=cardById(sel.card);
+      const txt=sel.pending.k==="discard"?`Discard ${c.id}.`:`Play ${c.id}: you ${describe(view,shown,me,sel.pending)}.`;
+      body=`<p>${esc(txt)}</p><div class="row"><button class="btn primary" data-act="play" ${busy?"disabled":""}>${sel.pending.k==="discard"?"Discard":"Play"} ${esc(c.id)}</button><button class="btn" data-act="cancel">Change move</button></div>`;
+    }else{
+      const c=cardById(sel.card),r=c.r,M=sel.moves;
+      if(!M.length)body=`<p>${esc(c.id)} can't move any of your marbles. Pick another card.</p>`;
+      else if(r==="7"&&sel.i!=null&&sel.x==null){
+        let b="";for(let x=1;x<=7;x++){const ok=M.some(m=>m.parts[0][0]===sel.i&&m.parts[0][1]===x);b+=`<button class="btn step" data-step="${x}" ${ok?"":"disabled"}>${x}</button>`}
+        body=`<p>How many spaces for this marble? Pick 7 to use it all, or less to split with another marble.</p><div class="row">${b}</div>`;
+      }else if(r==="7"&&sel.x!=null&&sel.x<7)body=`<p>Tap a second marble to move the other ${7-sel.x}.</p>`;
+      else if(r==="J"&&sel.i!=null){
+        const can11=M.some(m=>m.k==="step"&&m.i===sel.i),canSwap=M.some(m=>m.k==="swap"&&m.i===sel.i);
+        body=`<p>${canSwap?"Tap a glowing marble to swap places with it":"No marbles to swap with"}${can11?", or move this one 11.":"."}</p>${can11?`<div class="row"><button class="btn" data-act="m11">Move 11</button></div>`:""}`;
+      }else if((r==="A"||r==="K")&&M.some(m=>m.k==="out"))body=`<p>Tap a marble at home to bring it out, or a marble on the track to move ${VAL[r]}.</p>`;
+      else body=`<p>Tap a glowing marble to move it${r==="7"?"":" "+VAL[r]}.</p>`;
+      body+=`<div class="row"><button class="btn" data-act="cancel">Pick a different card</button></div>`;
+    }
+    act.innerHTML=body;
+  }
+  else if(playing)act.innerHTML=`<p>You're watching this game. If you were playing on another phone or browser, tap your name to take your seat back.</p><div class="row">${active(view).map(s=>`<button class="btn" data-take="${s}">${dotHTML(s)} ${esc(nm(view,s))}</button>`).join("")}</div>`;
+  // hand
+  const hand=$("hand");hand.hidden=!(playing&&me>=0);
+  if(playing&&me>=0){
+    const cards=handOf(me);let hh="";
+    for(let k=0;k<4;k++){const c=cards[k];
+      if(!c){hh+=`<div class="card empty" aria-hidden="true"></div>`;continue}
+      hh+=cardFace(c,(sel&&sel.card===c.id?"sel":"")+(!myTurn()?" dim":""));}
+    hand.innerHTML=hh;
+  }
+  // lobby
+  const lob=$("lobby");lob.hidden=!(loaded&&!noDb&&!dead&&view.status==="lobby");
+  if(!lob.hidden){
+    let seats="";
+    for(let s=0;s<view.size;s++){const x=view.seats[s];
+      if(x)seats+=`<div class="seat taken ${x.uid===myId?"me":""}">${dotHTML(s)}<span class="nm">${esc(x.name)}${x.uid===myId?" (you)":""}</span></div>`;
+      else seats+=`<button class="seat" data-seat="${s}">${dotHTML(s)}<span class="open">Sit here</span></button>`;}
+    const seated=me>=0,n=active(view).length;
+    if(!$("lobname").firstChild)$("lobname").innerHTML=`<h2>Take a seat</h2>
+      <div class="field"><label for="nick">Your name at the table</label><input id="nick" type="text" maxlength="16" placeholder="e.g. Mom" value="${esc(nick)}"></div>`;
+    $("lobrest").innerHTML=`<div class="row"><span class="note">Board</span><div class="seg"><button data-size="4" class="${view.size===4?"on":""}">4 players</button><button data-size="6" class="${view.size===6?"on":""}">6 players</button></div></div>
+      <div class="seats">${seats}</div>
+      <div class="row">${seated?`<button class="btn primary" data-act="start" ${n<2?"disabled":""}>Deal cards and start</button><button class="btn" data-act="leave">Leave seat</button>`:""}</div>
+      <p class="note">${n<2?"At least 2 players need to sit down to start.":"Anyone seated can start. Empty seats are skipped."}</p>${n?`<div class="row"><button class="btn" data-act="empty">Empty all seats</button></div>`:""}`;
+  }
+  // players
+  const pl=$("players");pl.hidden=!(view.status!=="lobby");
+  if(!pl.hidden){
+    let ph=`<h2>Table</h2><div class="players">`;
+    for(const s of active(view)){
+      const ms=view.m[s],home=ms.filter(x=>x.z==="h").length,done=ms.filter(x=>x.z==="f").length,out=4-home-done;
+      ph+=`<div class="pl ${view.status==="playing"&&view.turn===s?"turn":""}">${dotHTML(s)}<span class="nm">${esc(nm(view,s))}${s===me?" (you)":""}</span><span class="meta">${home} home · ${out} out · ${done} finished<br>${handOf(s).length} card${handOf(s).length===1?"":"s"}</span></div>`;
+    }
+    ph+=`</div>`;
+    if(me>=0&&view.status==="playing")ph+=`<div class="row" style="margin-top:10px">${endArm?`<button class="btn" data-act="reset">Yes, end this game</button><button class="btn" data-act="noend">Keep playing</button>`:`<button class="btn" data-act="arm">End game</button>`}</div>`;
+    pl.innerHTML=ph;
+  }
+  // log
+  const lb=$("logbox"),log=view.log||[];lb.hidden=!log.length;
+  $("log").innerHTML=log.slice(0,10).map(e=>`<li>${e.s!=null?dotHTML(e.s):`<span class="dot" style="background:var(--line);box-shadow:none"></span>`}<span>${e.s!=null?`<b>${esc(nm(view,e.s))}</b> `:""}${e.c?`<span class="cd">${esc(e.c)}</span>`:""}${esc(e.text)}</span></li>`).join("");
+}
+
+/* ---------- events ---------- */
+document.addEventListener("click",e=>{
+  const t=e.target.closest("[data-card],[data-m],[data-step],[data-act],[data-seat],[data-size],[data-take]");if(!t)return;
+  if(t.dataset.card!=null)return onCard(t.dataset.card);
+  if(t.dataset.m!=null){const[s,i]=t.dataset.m.split(":").map(Number);return onMarble(s,i)}
+  if(t.dataset.step!=null)return onStep(+t.dataset.step);
+  if(t.dataset.seat!=null)return joinSeat(+t.dataset.seat);
+  if(t.dataset.take!=null)return takeSeat(+t.dataset.take);
+  if(t.dataset.size!=null)return setSize(+t.dataset.size);
+  const a=t.dataset.act;
+  if(a==="play")doPlay();else if(a==="cancel"){sel=null;render()}else if(a==="m11")onMove11();
+  else if(a==="start")startGame();else if(a==="leave")leaveSeat();else if(a==="reset")resetGame();
+  else if(a==="arm"){endArm=true;render()}else if(a==="noend"){endArm=false;render()}else if(a==="empty")emptySeats();
+});
+document.addEventListener("input",e=>{if(e.target.id==="nick")nick=e.target.value});
+
+(()=>{
+  let store={get:()=>null,set:()=>{}};
+  try{localStorage.getItem("mg-id");store={get:k=>localStorage.getItem(k),set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}}}catch(e){}
+  myId=store.get("mg-id");if(!myId){myId=rnd(3);store.set("mg-id",myId)}
+  $("build").textContent=BUILD;
+  render();
+  try{
+    firebase.initializeApp(CLOUD);db=firebase.firestore();
+  }catch(e){db=null;noDb=true;render();return}
+  ref=db.doc(TABLE);
+  const timer=setTimeout(()=>{slow=true;render()},10000);
+  ref.onSnapshot({includeMetadataChanges:true},snap=>{
+    const cached=snap.metadata.fromCache;
+    if(cached&&!snap.exists)return; // not an answer from the server yet
+    clearTimeout(timer);slow=cached;
+    const next=parse(snap);
+    if(S&&S.v!==next.v)sel=null;
+    S=next;loaded=true;render();
+  },()=>{clearTimeout(timer);dead=true;render()});
+})();
+</script>
+
+</body>
+</html>

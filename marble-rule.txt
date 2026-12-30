@@ -1,0 +1,10 @@
+// Firestore rule for the Marble Game (Firebase project brambleroot-80f9e).
+// Add this inside "match /databases/{database}/documents { ... }", next to the
+// existing Brambleroot rules. Keep those as they are.
+
+    match /marblegame/family-table {
+      allow get: if true;
+      allow create, update: if request.resource.data.keys().hasOnly(['data', 'v', 'updated'])
+        && request.resource.data.data is string
+        && request.resource.data.data.size() < 50000;
+    }
